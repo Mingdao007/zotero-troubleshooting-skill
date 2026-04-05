@@ -1,0 +1,111 @@
+---
+name: zotero-troubleshooting
+description: Diagnose and maintain Zotero on this Ubuntu machine. Use when Claude cannot see the Zotero MCP, when the Zotero MCP only works in some directories, when Zotero content dark mode or reader scrolling is slow on Linux/X11/NVIDIA, or when profile-level overrides, plugin state, or stable Zotero restart paths need verification.
+---
+
+# Zotero Troubleshooting
+
+Machine scope: Ubuntu + X11 + NVIDIA + Zotero 7 on andy's workstation.
+
+Read [`references/environment.md`](references/environment.md) when exact paths,
+profile files, or MCP config locations matter.
+
+Read [`references/dark-mode-implementation.md`](references/dark-mode-implementation.md)
+when the issue is specifically about content dark mode or reader scroll
+performance.
+
+## Quick Start
+
+Pick one branch:
+
+1. `claude mcp list` cannot see Zotero, or Zotero MCP only works in some directories
+   inspect user-scope MCP first, then compare project-scope entries
+2. Zotero opens, but content dark mode or reader scrolling is very slow
+   inspect profile overrides and dark-mode CSS path
+3. Need to verify current profile, plugin, prefs, and process state quickly
+   run `bash scripts/check_zotero_state.sh`
+4. Need a stable restart on this X11 desktop session
+   run `bash scripts/restart_zotero_x11.sh`
+
+## Workflow
+
+### 1. MCP Scope
+
+Use this branch when:
+
+- `claude mcp list` shows no Zotero server
+- Zotero MCP works only from a specific cwd
+- the user wants Claude-wide Zotero access
+
+Preferred order:
+
+1. Run `claude mcp list` in the current cwd
+2. Inspect `~/.claude.json`
+3. Prefer top-level `mcpServers.zotero` for user-scope availability
+4. Keep project-level `projects[*].mcpServers` only for repo-specific extras
+
+Do not treat missing MCP metadata as a blocker for reading papers. If the user
+only needs document content, switch to a local-first reading skill instead.
+
+### 2. Profile And Runtime State
+
+Use this branch when:
+
+- Zotero behavior differs across restarts
+- the user suspects plugin, prefs, or profile drift
+- a past fix may have been overwritten
+
+Check:
+
+- `~/Zotero/zotero.sqlite`
+- `~/.zotero/zotero/profiles.ini`
+- profile `prefs.js`
+- profile `user.js`
+- profile `chrome/userContent.css`
+- `extensions.json` and installed `.xpi` files
+- `zotero-bin` and `contentproc` processes
+
+Prefer profile-level overrides over patching files under `/opt/zotero/`.
+
+### 3. Dark Mode Performance
+
+Use this branch when:
+
+- the user explicitly says `content dark mode` is slow
+- reader scrolling, thumbnails, or PDF previews stutter mainly in dark mode
+
+Treat this as a reader rendering path issue, not a generic theme toggle.
+
+Preferred order:
+
+1. Confirm the issue is specific to content dark mode
+2. Inspect current `user.js` and `chrome/userContent.css`
+3. Keep the feature, do not default to disabling content dark mode
+4. Prefer profile CSS overrides that reduce heavy filters before touching the
+   Zotero installation
+5. Keep `layers.acceleration.disabled` aligned with the current known-good path
+   from the profile, not with older trial settings
+
+### 4. Restart Path
+
+Use this branch when:
+
+- Zotero needs a controlled restart after profile changes
+- normal background launch fails or exits immediately
+
+Use `scripts/restart_zotero_x11.sh` as the default path on this machine.
+
+## Rules
+
+- Keep the distinction explicit:
+  local paper content = local-first reading skill
+  Zotero/MCP/profile maintenance = `zotero-troubleshooting`
+- Prefer user-scope MCP for Zotero when the goal is availability across working
+  directories.
+- Prefer `user.js` and `chrome/userContent.css` over editing `prefs.js`
+  directly.
+- Prefer profile-level CSS overrides over editing `/opt/zotero/app/omni.ja`.
+- Do not recommend "disable content dark mode" as the default fix for this
+  machine.
+- If a command would kill or restart Zotero, state that clearly before running
+  it.
